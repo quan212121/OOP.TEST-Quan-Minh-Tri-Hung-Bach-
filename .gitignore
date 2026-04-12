@@ -1,7 +1,24 @@
-# Compiled class file
+# IDE specific files
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Build output
+out/
+bin/
 *.class
 
-# Log file
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Log files
 *.log
 
 # BlueJ files
