@@ -52,6 +52,9 @@ public class World {
         if (!isWithinBounds(living.getPosition())) {
             throw new IllegalArgumentException("Living position out of bounds: " + living.getPosition());
         }
+        if (!isCellEmpty(living.getPosition())) {
+            throw new IllegalArgumentException("Cell already occupied: " + living.getPosition());
+        }
         livings.add(living);
         notifyObservers();
     }

@@ -16,10 +16,12 @@ import java.util.Optional;
 public abstract class Animal extends Living {
     protected int senseRadius;
     protected MovementStrategy movementStrategy;
+    protected double hungerThreshold;
 
     protected Animal(double energy, Position position) {
         super(energy, position);
         this.movementStrategy = new RandomMovement();
+        this.hungerThreshold = 20;
     }
 
     public int getSenseRadius() {
@@ -38,6 +40,14 @@ public abstract class Animal extends Living {
         this.movementStrategy = movementStrategy;
     }
 
+    public double getHungerThreshold() {
+        return hungerThreshold;
+    }
+
+    public void setHungerThreshold(double hungerThreshold) {
+        this.hungerThreshold = hungerThreshold;
+    }
+
     public void move(World world) {
         if (movementStrategy == null) {
             return;
@@ -46,12 +56,9 @@ public abstract class Animal extends Living {
     }
 
     protected void updateMovementStrategy(World world) {
-        if (this instanceof Predator predator) {
-            if (energy < predator.getHungerThreshold()) {
-                movementStrategy = new HuntingMovement();
-            } else {
-                movementStrategy = new RandomMovement();
-            }
+        double threshold = (this instanceof Predator predator) ? predator.getHungerThreshold() : hungerThreshold;
+        if (energy < threshold) {
+            movementStrategy = new HuntingMovement();
         } else {
             movementStrategy = new RandomMovement();
         }
@@ -82,23 +89,30 @@ public abstract class Animal extends Living {
     }
 
     protected void tryEat(World world) {
-        Optional<Living> occupant = world.getLivingAt(position);
-        if (occupant.isEmpty()) {
-            return;
-        }
-        Living living = occupant.get();
-        if (living == this) {
-            return;
-        }
-        if (!(living instanceof Edible edible)) {
-            return;
-        }
-        if (!edible.isEdibleBy(this)) {
-            return;
-        }
+        List<Position> candidates = new ArrayList<>();
+        candidates.add(position);
+        candidates.addAll(position.adjacentCells(world.getWidth(), world.getHeight()));
 
-        world.removeLiving(living);
-        energy += edible.getNutritionalValue() * Math.max(0.0, energyTrans);
+        for (Position candidate : candidates) {
+            Optional<Living> occupant = world.getLivingAt(candidate);
+            if (occupant.isEmpty()) {
+                continue;
+            }
+            Living living = occupant.get();
+            if (living == this) {
+                continue;
+            }
+            if (!(living instanceof Edible edible)) {
+                continue;
+            }
+            if (!edible.isEdibleBy(this)) {
+                continue;
+            }
+
+            world.removeLiving(living);
+            energy += edible.getNutritionalValue() * Math.max(0.0, energyTrans);
+            return;
+        }
     }
 
     @Override

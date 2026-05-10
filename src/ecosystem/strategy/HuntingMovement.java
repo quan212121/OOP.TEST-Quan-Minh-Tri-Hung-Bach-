@@ -9,7 +9,6 @@ import ecosystem.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class HuntingMovement implements MovementStrategy {
     @Override
@@ -72,20 +71,11 @@ public class HuntingMovement implements MovementStrategy {
 
         for (Position candidate : current.adjacentCells(world.getWidth(), world.getHeight())) {
             int candidateDistance = candidate.distanceTo(target);
-            if (candidateDistance > currentDistance) {
+            if (candidateDistance >= currentDistance) {
                 continue;
             }
 
             if (world.isCellEmpty(candidate)) {
-                improving.add(candidate);
-                continue;
-            }
-
-            Optional<Living> occupant = world.getLivingAt(candidate);
-            if (occupant.isEmpty() || occupant.get() == animal) {
-                continue;
-            }
-            if (occupant.get() instanceof Edible edible && edible.isEdibleBy(animal)) {
                 improving.add(candidate);
             }
         }
