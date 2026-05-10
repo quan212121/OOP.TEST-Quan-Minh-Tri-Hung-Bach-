@@ -1,0 +1,47 @@
+[PLAN THEO ROLE — ECOSYSTEM SIMULATOR]
+
+Ghi chú trạng thái:
+- [x] = đã xong (đã code/compile được trong repo hiện tại)
+- [ ] = chưa làm / file còn placeholder / chưa có test
+
+1) OOP Core
+- [x] ecosystem.core.Position (distanceTo, adjacentCells)
+- [x] ecosystem.core.Observable (getDisplayInfo, getSpeciesName, getStats)
+- [x] ecosystem.core.WorldObserver (Observer contract)
+- [x] ecosystem.core.Reproducible (spawn, canReproduce)
+- [x] ecosystem.core.Edible (getNutritionalValue, isEdibleBy)
+- [x] ecosystem.core.Predator (getHungerThreshold, getPreyType)
+- [x] ecosystem.core.MovementStrategy (execute(animal, world))
+- [x] ecosystem.core.Living (fields core + abstract update/spawn/canReproduce)
+- [ ] Unit tests JUnit 5 cho core (PositionTest, RandomMovementTest, HuntingMovementTest, HerbivoreTest, CarnivoreTest)
+
+2) World & Scenario
+- [x] ecosystem.world.World (grid bounds, livings list, observer notify, update loop cơ bản)
+- [ ] ecosystem.world.Scenario (khởi tạo kịch bản ban đầu: spawn, layout)
+- [ ] ecosystem.world.SimulationConfig (cấu hình mô phỏng: size, seed, tham số)
+- [ ] Cơ chế load Scenario/Config (từ file hoặc menu GUI)
+
+3) Animal Logic
+- [x] ecosystem.model.Animal (delegate MovementStrategy; updateMovementStrategy trước move; sense + tryEat)
+- [x] ecosystem.strategy.RandomMovement (di chuyển ngẫu nhiên vào ô trống kề)
+- [x] ecosystem.strategy.HuntingMovement (tìm Edible gần nhất trong senseRadius; fallback random)
+- [x] ecosystem.model.Carnivore (implements Predator; preyType=Herbivore; hungerThreshold)
+- [x] ecosystem.model.Herbivore (implements Edible; isEdibleBy dựa trên Predator.getPreyType)
+- [ ] Tinh chỉnh luật ăn/va chạm (ưu tiên target, xử lý nhiều entity cùng ô nếu sau này có)
+- [ ] Cân bằng energy/chi phí (move cost, energyTrans, naturalDeathRate, reproRate)
+
+4) Tracker & GUI Simulation
+- [ ] ecosystem.tracker.PopulationTracker / PopulationSnapshot (hiện placeholder)
+- [ ] ecosystem.tracker.EnergyFlowTracker / EnergySnapshot (hiện placeholder)
+- [ ] Liên kết tracker với WorldObserver (nhận tick và ghi snapshot)
+- [ ] ecosystem.gui.SimulationPanel (render grid + entities)
+- [ ] ecosystem.gui.ChartPanel (vẽ biểu đồ từ tracker)
+
+5) Plant, Config, GUI Menu & Timer
+- [x] ecosystem.model.Plant (implements Edible; update giảm năng lượng; spawn trừ spawnEnergyCost)
+- [ ] ecosystem.gui.MainFrame (hiện placeholder)
+- [ ] ecosystem.gui.MainMenuPanel (hiện placeholder)
+- [ ] ecosystem.gui.SettingsPanel (hiện placeholder)
+- [ ] ecosystem.gui.HelpPanel (hiện placeholder)
+- [ ] ecosystem.gui.AnimationTimer / timer loop (tick world.update theo FPS/TPS)
+- [ ] ecosystem.App (entry point: load config/scenario, khởi tạo world, start GUI hoặc chạy headless)

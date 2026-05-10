@@ -1,0 +1,180 @@
+ECOSYSTEM SIMULATOR — TÓM TẮT KIẾN TRÚC (SPRINT 1 — M1 CORE OOP)
+
+1) Mục tiêu của folder src/ecosystem/
+- Tổ chức hệ thống mô phỏng theo hướng OOP: tách rõ hợp đồng (interfaces), lớp nền (abstract), chiến lược (strategy), mô hình (model) và thế giới mô phỏng (world).
+- Các phần GUI/tracker/config hiện đang là placeholder (file rỗng), chưa tham gia vào luồng chạy core.
+
+2) Tổng quan luồng chạy (Core)
+- World giữ kích thước grid, danh sách Living và danh sách WorldObserver.
+- Mỗi tick, World.update() duyệt qua các Living và gọi living.update(world).
+- Living là lớp nền cho mọi sinh vật; Animal kế thừa Living và dùng MovementStrategy để di chuyển.
+- MovementStrategy có 2 hiện thực: RandomMovement và HuntingMovement.
+- Ăn uống không phân biệt loài bằng instanceof trong logic quyết định “ăn được hay không”; thay vào đó dùng Edible.isEdibleBy(consumer).
+
+3) Package ecosystem.core (Hợp đồng + lớp nền)
+
+3.1) Position.java
+- Nhiệm vụ: biểu diễn toạ độ (x,y) trên grid.
+- Hàm chính:
+  + distanceTo(other): khoảng cách Manhattan.
+  + adjacentCells(width,height): trả 4 ô kề hợp lệ (không vượt biên).
+- Liên kết:
+  + Living giữ một Position.
+  + Strategy di chuyển dùng Position để chọn ô kế tiếp.
+
+3.2) Observable.java (interface)
+- Nhiệm vụ: cung cấp thông tin hiển thị cho GUI mà không cần instanceof.
+- Hàm chính: getDisplayInfo(), getSpeciesName(), getStats().
+- Liên kết:
+  + Living implements Observable.
+  + GUI (khi có) đọc các thông tin này để render/thống kê.
+
+3.3) WorldObserver.java (interface)
+- Nhiệm vụ: hợp đồng Observer Pattern để nhận thông báo khi World cập nhật.
+- Hàm chính: onWorldUpdated(World world).
+- Liên kết:
+  + World giữ danh sách WorldObserver và gọi notifyObservers().
+  + GUI/tracker (khi triển khai) sẽ implements WorldObserver để cập nhật view/charts.
+
+3.4) Reproducible.java (interface)
+- Nhiệm vụ: hợp đồng sinh sản.
+- Hàm chính:
+  + spawn(World world): tạo cá thể con.
+  + canReproduce(): điều kiện sinh sản.
+- Liên kết:
+  + Living implements Reproducible.
+  + World.update() gọi canReproduce() và spawn() khi đến lượt sinh sản.
+
+3.5) Edible.java (interface)
+- Nhiệm vụ: đánh dấu thực thể có thể bị ăn và cung cấp năng lượng.
+- Hàm chính:
+  + getNutritionalValue(): giá trị dinh dưỡng.
+  + isEdibleBy(Living consumer): quyết định “có ăn được hay không” dựa trên consumer.
+- Liên kết:
+  + Plant và Herbivore implements Edible.
+  + Animal.tryEat() chỉ “ăn” nếu đối tượng tại cell là Edible và edible.isEdibleBy(this) == true.
+
+3.6) Predator.java (interface)
+- Nhiệm vụ: đánh dấu kẻ săn mồi để kích hoạt chế độ săn.
+- Hàm chính:
+  + getHungerThreshold(): ngưỡng đói (energy < threshold thì đi săn).
+  + getPreyType(): loại con mồi (Class).
+- Liên kết:
+  + Carnivore implements Predator.
+  + Animal.updateMovementStrategy() chuyển sang HuntingMovement khi đói.
+  + Herbivore.isEdibleBy(consumer) dùng Predator.getPreyType() để quyết định predator nào ăn được nó.
+
+3.7) MovementStrategy.java (interface)
+- Nhiệm vụ: Strategy Pattern cho di chuyển.
+- Hàm chính: execute(Animal animal, World world).
+- Liên kết:
+  + Animal giữ MovementStrategy và delegate movementStrategy.execute(this, world).
+  + RandomMovement/HuntingMovement implements MovementStrategy.
+
+3.8) Living.java (abstract class)
+- Nhiệm vụ: lớp nền cho mọi sinh vật trong hệ.
+- Field chính:
+  + energy, position, energyTrans, reproRate, naturalDeathRate, spawnEnergyCost.
+- Hàm chính:
+  + update(World world): bắt buộc subclass override.
+  + spawn(World world), canReproduce(): từ Reproducible.
+  + getDisplayInfo(), getStats(): từ Observable (đã có default).
+- Liên kết:
+  + Animal/Plant kế thừa Living.
+  + World quản lý danh sách Living và gọi update()/spawn().
+
+4) Package ecosystem.model (Mô hình sinh vật)
+
+4.1) Animal.java (abstract class) — extends Living
+- Nhiệm vụ: thêm khả năng di chuyển/sense/ăn.
+- Field chính: senseRadius, movementStrategy.
+- Quy tắc core đã đảm bảo:
+  + updateMovementStrategy(world) được gọi TRƯỚC move(world) trong update().
+  + Animal không tự code chi tiết di chuyển; gọi movementStrategy.execute(this, world).
+- Liên kết:
+  + RandomMovement/HuntingMovement điều khiển movementStrategy.
+  + tryEat() tương tác World để removeLiving(prey) và tăng energy.
+
+4.2) Plant.java — extends Living, implements Edible
+- Nhiệm vụ: “thức ăn” cơ bản; giảm năng lượng theo thời gian; có thể sinh sản.
+- Liên kết:
+  + Herbivore ăn Plant qua Edible.isEdibleBy().
+  + World.update() có thể gọi spawn() khi canReproduce().
+
+4.3) Herbivore.java — extends Animal, implements Edible
+- Nhiệm vụ: động vật ăn cỏ, đồng thời là con mồi của predator.
+- Cốt lõi: isEdibleBy(consumer) dựa trên Predator.getPreyType() (không hardcode loài bằng instanceof trong logic ăn).
+- Liên kết:
+  + Carnivore (Predator) có prey type = Herbivore.class.
+  + HuntingMovement có thể “nhắm” tới Herbivore nếu edible.isEdibleBy(animal) == true.
+
+4.4) Carnivore.java — extends Animal, implements Predator
+- Nhiệm vụ: kẻ săn mồi.
+- Cốt lõi:
+  + getPreyType() trả Herbivore.class
+  + getHungerThreshold() để Animal.updateMovementStrategy() quyết định đi săn.
+
+5) Package ecosystem.strategy (Chiến lược di chuyển)
+
+5.1) RandomMovement.java — implements MovementStrategy
+- Nhiệm vụ: di chuyển ngẫu nhiên sang 1 ô trống kề bên, không vượt biên.
+- Liên kết:
+  + Dùng Position.adjacentCells() và World.isCellEmpty().
+  + Trừ energy (chi phí di chuyển) sau khi move.
+
+5.2) HuntingMovement.java — implements MovementStrategy
+- Nhiệm vụ:
+  + Tìm Edible gần nhất trong senseRadius (dựa trên edible.isEdibleBy(animal)).
+  + Di chuyển theo hướng giảm distanceTo(target).
+  + Nếu không có mồi hoặc bị kẹt thì fallback sang RandomMovement.
+- Liên kết:
+  + Dùng World.getLivings() + Position.distanceTo() để tìm nearest target.
+  + Có thể bước vào ô có prey edible để Animal.tryEat() xử lý ăn ở bước sau.
+
+6) Package ecosystem.world (Thế giới mô phỏng)
+
+6.1) World.java
+- Nhiệm vụ: quản lý grid + danh sách Living + observer; cung cấp API để strategy/model tương tác.
+- Hàm chính:
+  + addLiving/removeLiving/getLivings
+  + getLivingAt/isCellEmpty/isWithinBounds
+  + update(): gọi living.update(world), xử lý chết tự nhiên, sinh sản, notifyObservers().
+- Liên kết:
+  + Living/Animal/Plant dùng World để kiểm tra ô trống, lấy occupant, remove prey.
+  + WorldObserver nhận callback sau mỗi update.
+
+6.2) Scenario.java (placeholder — hiện rỗng)
+- Vai trò dự kiến: mô tả kịch bản khởi tạo (spawn ban đầu, tỉ lệ loài, map layout).
+- Liên kết dự kiến: tạo World + thêm Living ban đầu.
+
+6.3) SimulationConfig.java (placeholder — hiện rỗng)
+- Vai trò dự kiến: cấu hình mô phỏng (width/height, ticks, seed, tham số energy/repro).
+- Liên kết dự kiến: được Scenario/App/GUI đọc để khởi tạo World và model.
+
+7) Package ecosystem.gui (placeholder — hiện rỗng)
+- Các file: AnimationTimer.java, ChartPanel.java, HelpPanel.java, MainFrame.java, MainMenuPanel.java, SettingsPanel.java, SimulationPanel.java
+- Vai trò dự kiến: GUI hiển thị mô phỏng, menu, settings, biểu đồ.
+- Liên kết dự kiến:
+  + Đọc Observable.getDisplayInfo()/getStats() để hiển thị.
+  + Implements WorldObserver để cập nhật khi World.update().
+
+8) Package ecosystem.tracker (placeholder — hiện rỗng)
+- Các file: EnergyFlowTracker.java, EnergySnapshot.java, PopSnapshot.java, PopulationTracker.java
+- Vai trò dự kiến: thu thập snapshot/quần thể/năng lượng theo thời gian.
+- Liên kết dự kiến:
+  + Implements WorldObserver để nhận tick và ghi snapshot.
+  + GUI dùng tracker để render chart.
+
+9) App.java (placeholder — hiện rỗng)
+- Vai trò dự kiến: entry point chạy mô phỏng; khởi tạo config/scenario/world; khởi chạy GUI hoặc loop update.
+
+10) Sơ đồ liên kết nhanh (dependency)
+- Living -> (implements) Observable, Reproducible
+- Animal -> (extends) Living
+- Plant -> (extends) Living, (implements) Edible
+- Herbivore -> (extends) Animal, (implements) Edible
+- Carnivore -> (extends) Animal, (implements) Predator
+- MovementStrategy -> RandomMovement / HuntingMovement
+- Animal --uses--> MovementStrategy --uses--> World + Position
+- World --manages--> Living
+- World --notifies--> WorldObserver
